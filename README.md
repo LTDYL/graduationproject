@@ -14,6 +14,7 @@
   4. 固定 1 轮只读证据核查（Python 时间越界校验 + 模型独立审稿，附可选手动修订）
   5. 上下游产物分层缓存（`out/<slice_cache_key>/runs/<model>/`），支持云端 API 与本机 Ollama 公平对比
 - **完整施工规格书**：见 [docs/PLAN_v2.md](docs/PLAN_v2.md)
+- **实时进度与交接白板**：见 [docs/PROGRESS.md](docs/PROGRESS.md)
 
 ## 目录结构
 
