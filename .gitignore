@@ -1,0 +1,35 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+*.egg-info/
+
+# 敏感信息与本机私有覆盖
+.env
+.env.*
+config.local.json
+
+# 运行期临时目录与产物（体积大、不提交仓库）
+_tmp/
+_gradio/
+out/
+
+# 本地测试视频样本（保留 samples/.gitkeep，忽略大体积媒体文件）
+samples/*
+!samples/.gitkeep
+*.mp4
+*.mov
+*.mkv
+*.avi
+*.webm
+*.wav
+*.mp3
+*.m4a
+
+# 系统与编辑器文件
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

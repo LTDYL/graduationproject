@@ -1,0 +1,35 @@
+{
+  "paths": {
+    "work_dir": "D:/graduation project/out",
+    "temp_dir": "D:/graduation project/_tmp",
+    "gradio_temp_dir": "D:/graduation project/_gradio",
+    "ffmpeg": "ffmpeg",
+    "ffprobe": "ffprobe"
+  },
+  "slice": {
+    "max_frames": 36,
+    "frames_per_slice": 2,
+    "scene_threshold": 0.15,
+    "min_slice_sec": 8,
+    "image_width": 1280
+  },
+  "asr": {
+    "model": "large-v3-turbo",
+    "device": "auto",
+    "compute_type": "int8_float16",
+    "vad_filter": true
+  },
+  "api": {
+    "base_url": "",
+    "api_key_env": "VLM_API_KEY",
+    "model": "dsflash-1017",
+    "use_json_mode": false,
+    "timeout_cloud": 90,
+    "timeout_local": 180,
+    "retries": 1
+  },
+  "review": {
+    "enabled": true,
+    "auto_rewrite": false
+  }
+}
