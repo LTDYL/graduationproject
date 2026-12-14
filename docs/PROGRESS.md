@@ -11,18 +11,19 @@
 |---|---|
 | **项目目录** | `D:\graduation project`（远程：`https://github.com/LTDYL/graduationproject.git`，分支 `main`） |
 | **施工总蓝图** | `docs/PLAN_v2.md`（v2.2.1 施工定稿版：已增补项目内置 `bin/` FFmpeg 与 `src/asr_engines/` 插件化方案） |
-| **当前阶段** | `S01` 环境与内置工具已全部就绪，准备进入 `S02` Day 0 摸底实测 |
-| **刚完成步骤** | `S01` 集成内置 `bin/` FFmpeg、同步 `config.json` 与 `PLAN_v2.md`、全绿验收通过 |
-| **下一步唯一目标** | `S02` 编写并运行 `tools/test_day0.py`（先讲思路：摸底 `dsflash 1017` 双图能力、FFmpeg 场景阈值、本机 `faster_whisper` 跑 3 支样本与 GPU/cuDNN 检查） |
-| **当前停顿/疑问点** | 无（待学生确认后开启 `S02` 第 1 拍） |
+| **当前阶段** | `S02` Day 0 三项摸底全部实测通过，即将进入 W1 主业务代码开发 |
+| **刚完成步骤** | `S02` 离线拷贝 Whisper 权重、配置 `.env` 自动读取、完成 FFmpeg / Whisper(CPU vs GPU) / `Deepseek-V4.1-Flash` 双图三项实测 |
+| **下一步唯一目标** | `S03` 编写 `src/config.py`（加载 `config.json` + `.env`、解析相对路径、创建目录、生成含 `asr_engine` 且截断长名的 `slice_cache_key`） |
+| **当前停顿/疑问点** | 无（待学生确认后开启 `S03` 第 1 拍讲思路） |
 
 ### 已确认的本机环境现状（随实测持续更新）
 - **操作系统与磁盘**：Windows，12 GB NVIDIA GPU，D 盘剩余约 `1,276 GB`；项目路径 `D:\graduation project` 含空格（纯 ASCII），代码调用外部命令统一使用 Python 列表参数。
-- **Python（主环境）**：`F:\anconda\envs\graduationproject\python.exe`（Python `3.11.18`，已装齐 `openai 3.66.0`、`gradio 6.33.0`、`faster_whisper 1.2.1`、`ctranslate2 4.9.2` [识别 1 块 CUDA GPU]、`Pillow 13.0.0`、`numpy 2.4.6`）。注：未装 `torch` 与 `nvidia-cudnn` pip 包，留 `S02` 实测 GPU 跑 Whisper 核验。
-- **FFmpeg / ffprobe**：已复制集成至项目内 `D:\graduation project\bin\ffmpeg.exe` 与 `ffprobe.exe`（`n8.1.2-44-20260822` 静态完整版，实测支持 `scdet`/`showinfo`/`select`/`-fps_mode`）；`config.json` 写相对路径 `bin/ffmpeg.exe`，`.gitignore` 已忽略 `bin/*.exe`。
+- **Python（主环境）**：`F:\anconda\envs\graduationproject\python.exe`（Python `3.11.18`，已装齐 `openai 3.66.0`、`gradio 6.33.0`、`faster_whisper 1.2.1`、`ctranslate2 4.9.2`、`Pillow 13.0.0`、`numpy 2.4.6`，并已补装可选 GPU 加速包 `nvidia-cublas-cu12`、`nvidia-cudnn-cu12`；无 GPU 电脑自动降级 CPU `int8`）。
+- **FFmpeg / ffprobe**：已复制集成至项目内 `D:\graduation project\bin\ffmpeg.exe` 与 `ffprobe.exe`（`n8.1.2-44-20260822` 静态完整版）；`.gitignore` 已忽略 `bin/*.exe`。
+- **本地离线 ASR 权重**：已从 Buzz 缓存复制至 `D:\graduation project\models\faster-whisper-large-v3-turbo\`（`model.bin` 1.54 GB，`.gitignore` 已忽略 `models/`，`config.json` 写相对路径，零联网零写 C 盘）。
 - **首批本地样本（`samples/`）**：已就位 3 支（`.gitignore` 已忽略）：① 吴恩达机器学习（`5.33m`，1620×1080，英音+中字）；② 范小勤版沉浸式跑步（`1.38m`，1080×1920 竖屏，纯动作+BGM）；③ 黑马机器学习（`10.20m`，1920×1080，中文课+超长带符号文件名）。
 - **本机高阶 ASR 独立环境（仅 MVP 后可选热插拔）**：`F:\dshwork\models\asr-shootout\venv\Scripts\python.exe`（Python 3.12.4，含 `FireRedASR2-AED` / `MOSS` 权重），严禁合入主环境，后期经插件 `subprocess.run` 跨进程调用。
-- **主力视觉 API**：`dsflash 1017`（OpenAI 兼容识图接口，官方型号与双图能力待 `S02` 实测填入）。
+- **主力视觉 API（已实测）**：官方名 **`Deepseek-V4.1-Flash`**，调用 id **`cn:deepseek-v4.1-flash`**，网关 `http://127.0.0.1:7863/v1`；API Key 存放在本地忽略文件 `.env`（`VLM_API_KEY`），严禁写入仓库。
 - **本地对照模型**：Ollama + `qwen3.5:9b`（在 F 盘，当前未启动，收尾测试阶段再启用）。
 
 ---
@@ -50,8 +51,8 @@
 |---|---|---|---|---|---|---|
 | **S00** | `[x]` | 准备 | `docs/PROGRESS.md` | 仓库同步 | 建好进度记忆、协作规矩与线性路线 | 双方确认规矩 |
 | **S01** | `[x]` | Day 0 | `bin/` + `.gitignore` + `config.json` + `PLAN_v2.md` | S00 | 内置 FFmpeg 到 `bin/`（Git 忽略 `.exe`）；配置 `bin/` 相对路径与 `asr.engine`；核验新环境依赖与 3 支样本 | `bin/ffmpeg -version` 及 `graduationproject` Python 6 项核心库导入全绿（已通过） |
-| **S02** | `[ ]` | Day 0 | `tools/test_day0.py` | S01 | 摸底三件事：① `dsflash 1017` 双无关图同请求真伪与 `usage`；② 真实样本 `scene` 阈值 `0.05–0.30` 切点数 + `-ss` 快跳抽帧；③ 本机 `faster_whisper` 跑 3 支样本与 GPU/cuDNN 检查 | 脚本跑通，实测参数填回 `config.json` 与本文件第 3 节 |
-| **S03** | `[ ]` | W1 基础 | `src/config.py` | S02 | 读取 `config.json`、相对路径按项目根目录解析、创建必要目录、生成含 `asr_engine` 且截断长名的 `slice_cache_key` | 命令行测试打印解析后路径与 key 无报错 |
+| **S02** | `[x]` | Day 0 | `tools/test_day0.py` + `models/` + `.env.example` | S01 | 摸底三件事：① `Deepseek-V4.1-Flash` 双无关图真伪与 `usage`；② 3 样本 `scene` 阈值 `0.05–0.30` 与快跳抽帧；③ 本机离线 `faster_whisper` CPU vs GPU 实测 | 三项实测全绿，实测数据已回填 `config.json` 与第 3 节（已通过） |
+| **S03** | `[ ]` | W1 基础 | `src/config.py` | S02 | 读取 `config.json` 与本地 `.env`、相对路径按项目根目录解析、创建必要目录、生成含 `asr_engine` 且截断长名的 `slice_cache_key` | 命令行测试打印解析后路径与 key 无报错 |
 | **S04** | `[ ]` | W1 探查 | `src/probe.py` | S03 | 调 `ffprobe` 读时长、分辨率、有无音轨 → 写 `meta.json` | 对 `samples/` 视频输出正确 `meta.json` |
 | **S05** | `[ ]` | W1 听觉 | `src/asr.py` + `src/asr_engines/faster_whisper.py` | S04 | 拆分 ASR 统一调度（`list_engines()` + 动态加载 + 归一化/幻觉过滤）与首个插件 `faster_whisper`（VAD + `del model; gc.collect()`）→ 写 `asr.json` | 有声视频出带时间字幕；无声/纯BGM 正常过滤或跳过 |
 | **S06** | `[ ]` | W1 切片 | `src/slice.py` | S04, S05 | 一维 `cuts` 切片（场景检测+防碎+长段均分吸附字幕+封顶）+ 快跳抽帧 + 字幕中点唯一归属 → `slices.json` | 帧图真实存在、时间无缝、字幕条数与 `asr.json` 严格一致 |
@@ -72,8 +73,9 @@
 |---|---|---|---|
 | 2026-12-10 | S00 | 确定项目根目录 `D:\graduation project`（远程 `LTDYL/graduationproject.git`） | `config.json`、`docs/PLAN_v2.md` |
 | 2026-12-14 | S01 | ① 切换独立主环境 `F:\anconda\envs\graduationproject\python.exe`（Py 3.11.18，6 项核心库齐备）；② 将 FFmpeg `n8.1.2` 复制集成至 `bin/`（`.gitignore` 忽略 `.exe`，`config.json` 用相对路径）；③ 采纳 ASR 插件化热插拔方案（`src/asr_engines/`，MVP 仅落盘 `faster_whisper.py`，`slice_cache_key` 含 `asr_engine`，`firered`/`moss` 放 MVP 后可选扩展） | `bin/`、`.gitignore`、`config.json`、`docs/PLAN_v2.md`、`src/config.py`、`src/asr.py`、`src/app.py` |
-| *待填* | S02 | `dsflash 1017` 官方正式型号、是否支持双图与 `json_object`、单片耗时 | `config.json`、论文第 5 章 |
-| *待填* | S02 | PPT/影视样本 `scene=0.05/0.08/0.10/0.20/0.30` 实测切点数及最终定值 | `config.json`、论文第 5 章 |
+| 2026-12-15 | S02 | **视觉 API 实测通过**：官方名 `Deepseek-V4.1-Flash`（调用 id `cn:deepseek-v4.1-flash`，网关 `http://127.0.0.1:7863/v1`）；双无关 1280px 图同请求均精准识别（正确读出 `Arthur Samuel (1959)` 校正 Whisper 同音错词，判 `same_video=false`）；双图耗时 `7.25s`，`usage=1389+1522=2911`，支持 `json_object`（1.23s）；采用本地 `.env` 自动加载 Key（`.gitignore` 忽略，附 `.env.example`） | `config.json`、`src/config.py`、`src/vlm.py`、论文第 5 章 |
+| 2026-12-15 | S02 | **FFmpeg 阈值与竖屏排坑**：`0.05/0.08/0.10/0.20/0.30` 切点数：吴恩达 `27/13/10/9/9`、范小勤 `9/4/2/1/1`、黑马 `95/67/63/50/40`，锁定 `scene_threshold=0.15`；`-ss` 前置抽帧仅 `130 ms/帧`；**关键发现**：竖屏用 `scale=1280:-2` 会被放大成 `1280×2276`（349 KB），`S06` 改用最长边限 1280 公式（输出 `720×1280`，163 KB） | `config.json`、`src/slice.py`、论文第 5 章 |
+| 2026-12-15 | S02 | **本地离线 ASR 实测与 CPU/GPU 对比**：拷贝 Buzz 权重至 `models/faster-whisper-large-v3-turbo/`（离线零联网）；安装可选 `nvidia-cublas-cu12`/`nvidia-cudnn-cu12` 并用代码注册 Windows DLL 目录（无 GPU 机自动静默降级 CPU `int8`）；90s 样本耗时：吴恩达 CPU `41.34s`(2.2×) → GPU `1.89s`(47.6×)，黑马 CPU `42.99s`(2.1×) → GPU `2.94s`(30.6×)，范小勤 83.1s 纯 BGM GPU `0.27s` 且 `vad_filter=True` 实现 **0 句 0 幻觉** | `models/`、`requirements.txt`、`src/asr_engines/faster_whisper.py`、论文第 5 章 |
 
 ---
 

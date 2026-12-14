@@ -3,3 +3,6 @@ gradio>=4.44.0
 faster-whisper>=1.1.0
 Pillow>=10.0.0
 numpy>=1.26.0
+
+# 可选（仅限有 NVIDIA CUDA 12 显卡的机器加速本地 Whisper；无 GPU 电脑无需安装，程序自动走 CPU int8）：
+# pip install nvidia-cublas-cu12 nvidia-cudnn-cu12

@@ -15,17 +15,17 @@
   },
   "asr": {
     "engine": "faster_whisper",
-    "model": "large-v3-turbo",
+    "model": "models/faster-whisper-large-v3-turbo",
     "device": "auto",
     "compute_type": "int8_float16",
     "vad_filter": true,
     "external_python": "F:/dshwork/models/asr-shootout/venv/Scripts/python.exe"
   },
   "api": {
-    "base_url": "",
+    "base_url": "http://127.0.0.1:7863/v1",
     "api_key_env": "VLM_API_KEY",
-    "model": "dsflash-1017",
-    "use_json_mode": false,
+    "model": "cn:deepseek-v4.1-flash",
+    "use_json_mode": true,
     "timeout_cloud": 90,
     "timeout_local": 180,
     "retries": 1

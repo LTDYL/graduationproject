@@ -9,6 +9,7 @@ venv/
 # 敏感信息与本机私有覆盖
 .env
 .env.*
+!.env.example
 config.local.json
 
 # 运行期临时目录与产物（体积大、不提交仓库）
@@ -30,6 +31,9 @@ samples/*
 
 # 项目自带 FFmpeg 可执行文件（单文件 >100MB 超出 GitHub 限制，本地保留但 Git 忽略）
 bin/*.exe
+
+# 本地语音模型权重目录（体积大，本地离线使用但 Git 忽略）
+models/
 
 # 系统与编辑器文件
 .DS_Store
