@@ -138,8 +138,8 @@ Gradio 页面呈现：
     "work_dir": "D:/graduation project/out",
     "temp_dir": "D:/graduation project/_tmp",
     "gradio_temp_dir": "D:/graduation project/_gradio",
-    "ffmpeg": "（Day 0 填入本机 ffmpeg.exe 绝对路径）",
-    "ffprobe": "（Day 0 填入本机 ffprobe.exe 绝对路径）"
+    "ffmpeg": "bin/ffmpeg.exe",
+    "ffprobe": "bin/ffprobe.exe"
   },
   "slice": {
     "max_frames": 36,
@@ -149,10 +149,12 @@ Gradio 页面呈现：
     "image_width": 1280
   },
   "asr": {
+    "engine": "faster_whisper",
     "model": "large-v3-turbo",
     "device": "auto",
     "compute_type": "int8_float16",
-    "vad_filter": true
+    "vad_filter": true,
+    "external_python": "F:/dshwork/models/asr-shootout/venv/Scripts/python.exe"
   },
   "api": {
     "base_url": "",
@@ -181,15 +183,19 @@ Gradio 页面呈现：
 D:\graduation project\
 ├─ PLAN.md                      v1.0 旧版归档
 ├─ PLAN_v2.md                   本文件（v2.2 最终施工定稿版）
-├─ config.json                  全局单点配置
+├─ config.json                  全局单点配置（相对路径自动按项目根目录解析）
+├─ bin\                         项目自带 FFmpeg 目录（本地含 ffmpeg.exe/ffprobe.exe，Git 忽略 .exe）
+│   └─ README.md                换机获取说明
 ├─ prompts\
 │   ├─ slice_note.md            逐片音画消化提示词
 │   ├─ report_general.md        通用结构化视频介绍与分部分讲解提示词
 │   └─ review.md                固定 1 轮只读证据审稿提示词
 ├─ src\
-│   ├─ config.py                加载 config.json（约 30 行）
+│   ├─ config.py                加载 config.json、解析相对路径、生成缓存 key（约 40 行）
 │   ├─ probe.py                 ffprobe 读元数据（约 50 行）
-│   ├─ asr.py                   本机 faster-whisper 转写 + 幻觉过滤 + 显存释放（约 70 行）
+│   ├─ asr.py                   ASR 统一调度（自动扫描插件 + 归一化与幻觉过滤，约 45 行）
+│   ├─ asr_engines\             约定式热插拔 ASR 插件目录（统一纯函数契约 transcribe）
+│   │   └─ faster_whisper.py    MVP 内置默认引擎（VAD + 释放显存；后期可丢入 firered/moss 零改主程序）
 │   ├─ slice.py                 一维 cuts 切片 + 快跳抽帧 + 中点字幕对齐（约 130 行）
 │   ├─ vlm.py                   OpenAI 兼容串行调用 + parse_json_safe + usage 统计（约 110 行）
 │   ├─ report.py                汇总生成初稿 + Python 拼接统计与核查结论（约 80 行）
@@ -198,7 +204,7 @@ D:\graduation project\
 │   └─ app.py                   Gradio 界面（历史结果秒开 + Gallery 缩略图 + 可选修订按钮，约 140 行）
 ├─ samples\                     4 支本地测试样本（1–10 分钟）
 ├─ out\                         产物根目录（上下游分层，换模型绝不覆盖！）
-│   └─ <slice_cache_key>\       ★ 上游共用缓存（key 含：安全名 + 文件哈希前8位 + max_frames + enable_asr + scene_threshold + frames_per_slice）
+│   └─ <slice_cache_key>\       ★ 上游共用缓存（key 含：截断安全名 + 文件哈希前8位 + max_frames + enable_asr/asr_engine + scene_threshold + frames_per_slice）
 │       ├─ meta.json
 │       ├─ asr.json
 │       ├─ slices.json
@@ -224,7 +230,7 @@ D:\graduation project\
 ```json
 {
   "video_name": "demo_course.mp4",
-  "slice_cache_key": "demo_course_a1b2c3d4_f36_asr1_t15_p2",
+  "slice_cache_key": "demo_course_a1b2c3d4_f36_asr1_faster_whisper_t15_p2",
   "duration": 245.6,
   "has_audio": true,
   "asr_used": true,
@@ -368,7 +374,7 @@ D:\graduation project\
 1. **上传本地视频** + **「打开历史结果」下拉选择**（支持直接切换同一视频不同模型的历史报告，答辩秒开）
 2. **API 配置区**：`base_url` / `api_key` / `model`（预设快捷填入：云端 `dsflash 1017` / 本机 Ollama）
 3. **最大抽帧数（`max_frames`）**：滑块 `12–48`，默认 `36`
-4. **启用本地语音字幕（`enable_asr`）**：默认开
+4. **启用本地语音字幕（`enable_asr`）** + **语音转写引擎（`asr_engine`）**：默认开，下拉选项由 `asr.list_engines()` 自动扫描 `src/asr_engines/` 动态生成（MVP 默认 `faster_whisper`）
 5. **启用 1 轮证据核查（`enable_review`）**：默认开
 6. **复用本地切片缓存（`reuse_cache`）**：默认开（自动校验完整 `slice_cache_key`）
 7. **「按核查意见修订一版」按钮**（结果区下方，发现 `issues` 时可选手动触发）
@@ -397,9 +403,9 @@ D:\graduation project\
 | 项目 | 本机现状 | 注意事项 |
 |---|---|---|
 | 硬件与存储 | Windows，NVIDIA 12 GB GPU，D 盘剩余约 **1,276 GB**（原 F 盘剩 149 GB） | 路径全由 `config.json` 收口至 D 盘项目目录，日后换盘只改配置 |
-| FFmpeg / ffprobe | 9.0.2 full build（新 PowerShell 可能未继承 PATH） | Day 0 查绝对路径写入 `config.json` |
-| Python 与本地 ASR | Python 3.12.4，`faster-whisper 1.2.1` + `large-v3-turbo` 已缓存 | 业务代码跑完 `del model; gc.collect()`；如遇显存紧张可在配置切 `cpu` |
-| 待安装依赖 | `gradio`、`openai`（PyPI 可达） | Day 0 安装 |
+| FFmpeg / ffprobe | **已内置于 `D:\graduation project\bin\`**（`n8.1.2` 静态完整版，实测支持 `scdet`/`showinfo`/`select`/`-fps_mode`） | `config.json` 写项目内相对路径 `bin/ffmpeg.exe`；`.gitignore` 忽略 `bin/*.exe` 避开 GitHub 100 MB 限制 |
+| Python 与本地 ASR | **`F:\anconda\envs\graduationproject\python.exe`**（独立 conda Python `3.11.18`，已装齐 `openai 3.66`、`gradio 6.33`、`faster-whisper 1.2.1`、`ctranslate2 4.9.2`、`Pillow`、`numpy`） | `faster_whisper` 插件跑完 `del model; gc.collect()`；未装 `nvidia-cudnn` pip 包，Day 0 实测 GPU 跑 Whisper 核验是否缺 cuDNN；后期如需接 `FireRed / MOSS`，经独立环境 `F:\dshwork\models\asr-shootout\venv\Scripts\python.exe` 跨进程调用，严禁硬合入主环境 |
+| 首批本地样本 | `samples/` 已就位 3 支（吴恩达英文课 5.33m、范小勤竖屏 BGM 1.38m、黑马中文课 10.20m） | 开发调试期完全够用；收尾测试 `S13` 时再用 FFmpeg 补 1 条 30 秒彻底无音轨短片 |
 | 主力云端模型 | `dsflash 1017`（OpenAI 兼容识图接口） | Day 0 跑双无关图真伪测试，确认官方型号名与 `usage` |
 | 本机 Ollama 对照环境（**仅 W5 测试时注意，不污染业务代码**） | `qwen3.5:9b`（6.2 GB，当前服务未启动） | 跑本地对比测试前注意 3 件环境操作：① 用 `Modelfile` 固化 `PARAMETER num_ctx 16384`（或设用户环境变量 `OLLAMA_CONTEXT_LENGTH=16384` 后重启 Ollama 并用 `ollama ps` 核实）；② 确认关闭思考模式；③ 12G 显存下如连续跑新视频遇显存紧张，先停/卸载 Ollama 跑完 Whisper（或先用缓存好的 `slices.json` 直接跳过 Whisper！）再调 Ollama |
 
@@ -413,3 +419,4 @@ D:\graduation project\
 | 2026-12-09 | v2.0 | 回归「视频介绍 + 分部分讲解」产品形态；本机 `faster-whisper` 请回主干；补 Map-Reduce 与 6 周排期 |
 | 2026-12-09 | v2.1 | 吸收首次交叉复审：复核改极简 JSON、字幕改中点归属、增加历史秒开与路径收口、论文前移 W3 |
 | 2026-12-09 | v2.2（施工定稿） | 吸收三方复查排坑并定案 3 项取舍：① 上下游产物分层（`runs/<model>/`）+ 补全 `slice_cache_key` 彻底防覆盖与脏读；② 字幕首尾开区间放开防末句丢失；③ 一维 `cuts` 列表均分长段 + FFmpeg `-ss` 前置快跳；④ `_gradio` 移出 `_tmp` 消除验收冲突；⑤ 补齐失败容错、JSON 去 `<think>` 剥壳与 `{all_slice_notes_text}` 契约；⑥ 复核定案为默认只读卡片 + 可选手动修订按钮，产品代码不为论文/本地显存调度增加冗余复杂度 |
+| 2026-12-14 | v2.2.1（ASR 插件化与内置 FFmpeg 增补） | 吸收 ASR 调研结论与内置 FFmpeg 方案：① 项目内建 `bin/` 存放 `ffmpeg.exe`/`ffprobe.exe`（`.gitignore` 忽略 `.exe`），`config.json` 写相对路径并由 `src/config.py` 自动解析；② `src/asr.py` 拆为统一调度 + `src/asr_engines/` 约定式热插拔目录（MVP 仅落盘 `faster_whisper.py`，后期可零改主程序接入 `firered`/`moss`）；③ `slice_cache_key` 纳入 `asr_engine` 防切换引擎脏读缓存；④ 同步最新独立 conda Python 3.11.18 与 3 支样本现状 |

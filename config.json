@@ -3,8 +3,8 @@
     "work_dir": "D:/graduation project/out",
     "temp_dir": "D:/graduation project/_tmp",
     "gradio_temp_dir": "D:/graduation project/_gradio",
-    "ffmpeg": "ffmpeg",
-    "ffprobe": "ffprobe"
+    "ffmpeg": "bin/ffmpeg.exe",
+    "ffprobe": "bin/ffprobe.exe"
   },
   "slice": {
     "max_frames": 36,
@@ -14,10 +14,12 @@
     "image_width": 1280
   },
   "asr": {
+    "engine": "faster_whisper",
     "model": "large-v3-turbo",
     "device": "auto",
     "compute_type": "int8_float16",
-    "vad_filter": true
+    "vad_filter": true,
+    "external_python": "F:/dshwork/models/asr-shootout/venv/Scripts/python.exe"
   },
   "api": {
     "base_url": "",
